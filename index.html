@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript">  const toggleFlashBtn = document.createElement('button');
+  toggleFlashBtn.innerText = 'Toggle Flashlight';
+  toggleFlashBtn.style.marginTop = '15px';
+  document.body.appendChild(toggleFlashBtn);
+
+  const requestCameraBtn = document.createElement('button');
+  requestCameraBtn.innerText = 'Request Camera Permission';
+  requestCameraBtn.style.marginTop = '10px';
+  document.body.appendChild(requestCameraBtn);
+
+  let flashOn = false;
+
+  toggleFlashBtn.onclick = async () => {
+    try {
+      flashOn = !flashOn;
+      await html5QrCode.applyVideoConstraints({ advanced: [{ torch: flashOn }] });
+    } catch (e) {
+      alert('Flashlight not supported on this device');
+    }
+  };
+
+  requestCameraBtn.onclick = async () => {
+    try {
+      await navigator.mediaDevices.getUserMedia({ video: true });
+      alert('Camera permission granted!');
+    } catch (e) {
+      alert('Camera permission denied');
+    }
+  };
+
+</script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      background: #0d0d0d;
+      color: #ffffff;
+    }
+    #reader {
+      width: 300px;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #00ff9d;
+    }
+  </style>
+</head>
+<body>
+  <h2>QR Scanner</h2>
+  <div id="reader"></div>
+  <div id="result">Scan a QR Code...</div>
+
+  <script>
+    function onScanSuccess(decodedText) {
+      document.getElementById('result').innerText = "Result: " + decodedText;
+
+      // Auto open link if valid URL
+      try {
+        const url = new URL(decodedText);
+        window.open(url, '_blank');
+      } catch (e) {
+        // Not a URL
+      }
+    }
+
+    function onScanError(errorMessage) {
+      // console.log(errorMessage);
+    }
+
+    const html5QrCode = new Html5Qrcode("reader");
+    const config = { fps: 10, qrbox: 250 };
+
+    const cameraSelect = document.createElement('select');
+cameraSelect.style.marginTop = '15px';
+document.body.appendChild(cameraSelect);
+
+let currentCameraId = null;
+
+Html5Qrcode.getCameras().then(cameras => {
+  if (cameras && cameras.length) {
+    cameras.forEach(cam => {
+      const opt = document.createElement('option');
+      opt.value = cam.id;
+      opt.text = cam.label || cam.id;
+      cameraSelect.appendChild(opt);
+    });
+
+    // Default: Back camera if available
+    const backCam = cameras.find(c => c.label.toLowerCase().includes('back'));
+    currentCameraId = backCam ? backCam.id : cameras[0].id;
+    cameraSelect.value = currentCameraId;
+
+    html5QrCode.start(currentCameraId, config, onScanSuccess, onScanError);
+  }
+});
+
+cameraSelect.onchange = () => {
+  html5QrCode.stop().then(() => {
+    currentCameraId = cameraSelect.value;
+    html5QrCode.start(currentCameraId, config, onScanSuccess, onScanError);
+  });
+};(cameras[0].id, config, onScanSuccess, onScanError);
+      }
+    });
+  </script>
+
+</html>
